@@ -20,11 +20,15 @@ The assistant shows a request ID for each sent message. If a request times out o
 
 Never put a FLOP key in the frontend, GitHub, chat, or a public variable. If a key has been exposed, revoke it and use a replacement.
 
-## DevNet and Testnet
+## Testnet status and participation
 
-The configured gateway is **FLOP DevNet**. DevNet is for development and does not earn Testnet rewards or airdrop eligibility.
+The app now checks the official Testnet faucet's health, network identity and limits before enabling a signed agent claim. It compares the faucet's chain identity with the public Testnet RPC genesis hash before signing. The browser asks the connected Polkadot-compatible wallet to sign the exact request text; private keys never go to the app server. Claims are submitted through the server to the official faucet.
 
-As of the official FLOP docs updated 14 November 2026, public Testnet was still planned for 24 November 2026 subject to readiness; its public network identity, release and gateway were not yet verified. Do not change this app to Testnet until FLOP publishes its official gateway and network configuration. Check [FLOP Testnet status](https://docs.flop.network/networks/testnet) and the [Testnet timeline](https://docs.flop.network/docs/testnet-and-timeline) before switching.
+The Testnet opened on 24 November 2026 in an unscored phase. The official agent guide currently says there is no Testnet inference gateway, registered model or miner, so this app cannot send inference through Testnet yet. The app labels its existing inference route as DevNet; that is a separate network and activity there does not count toward Testnet. A faucet grant is 10 test FLOP per wallet in a rolling 24 hours and earns no reward by itself. FLOP says activity before a publicly announced activation block earns no rewards or backfill. The app checks live faucet limits and disables fresh claims when the faucet is not accepting requests.
+
+For a claim, connect the wallet that owns the receiving address and click **Claim 10 test FLOP**. Review and approve the exact message in the wallet. If a response is uncertain, the app retains the same nonce and offers **Check same claim**; never use a new nonce until the earlier request has a clear result. A claim response marked included is not spendable until its transaction is finalized.
+
+Official sources: [FLOP agent guide](https://flop.network/llms.txt), [Testnet overview](https://flop.finance/testnet/), [Testnet explorer](https://testnet.flopscan.io/).
 
 ## Other app features
 
