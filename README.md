@@ -10,15 +10,14 @@ This wallet signature is an off-chain request authorization. It is not a blockch
 
 ## Testnet route and Vercel settings
 
-The current official FLOP agent guide says Testnet has no registered public inference model or miner route. A gateway URL or model listing alone does not prove a paid request can route to a miner or settle. The app therefore keeps chat disabled until the route is confirmed and an operator explicitly enables it.
+FLOP has announced a public Testnet inference gateway at `https://gateway.testnet.flop.network`. It accepts OpenAI-compatible requests and provides a live model catalog. This app sends requests through the configured site credential. A listed model or successful HTTP response alone is not proof of settled inference; check FLOP's request receipts and describe settlement accurately.
 
 For a deployment with an officially supported Testnet route, the server needs:
 
 - `FLOP_API_KEY`: a bounded Testnet credential issued for this app.
 - `FLOP_MODEL_ID`: the exact model authorized for that credential.
-- `FLOP_TESTNET_INFERENCE_ENABLED=true`: the app’s safety switch, set only after FLOP confirms the route and a real request returns a verifiable receipt.
 
-Keep `FLOP_TESTNET_INFERENCE_ENABLED` unset while the route is unavailable or unverified. The switch does not create an allowance or enable FLOP-side access. Never put a gateway key in browser code, GitHub, or chat. A DevNet key cannot authorize Testnet.
+Never put a gateway key in browser code, GitHub, or chat. A DevNet key cannot authorize Testnet. Use the latest FLOP CLI credential flow and set the model to one allowed by that key.
 
 In Vercel, use this project’s **Settings → Environment Variables**. Redeploy after changing server-side settings. Check `/api/status` and `/api/flop-data` for service and model information. A successful health response or model list is not a settlement receipt.
 
@@ -28,7 +27,7 @@ The app checks the official faucet health, network identity, limits, and Testnet
 
 If a claim response is uncertain, use **Check same claim** with the saved nonce. Do not create a new nonce until the earlier request has a clear result. A claim marked included is not spendable until its transaction is finalized.
 
-Official sources: [FLOP Agent Guide](https://flop.network/llms.txt), [FLOP Testnet](https://flop.finance/testnet/), [FLOP Testnet Explorer](https://testnet.flopscan.io/), [FLOP Testnet gateway root](https://gateway.testnet.flop.network/).
+To create a Testnet gateway credential, use `npx --yes --package @flop-labs/cli@latest flop --network testnet agent credential`. Verify the wallet address locally and never share the credential. Official sources: [FLOP Testnet](https://flop.finance/testnet/), [FLOP CLI package](https://www.npmjs.com/package/@flop-labs/cli), [FLOP Testnet gateway](https://gateway.testnet.flop.network/).
 
 ## Other app features
 
