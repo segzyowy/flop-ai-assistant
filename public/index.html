@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b14">
-  <meta name="description" content="FLOP AI Assistant — chat connected to FLOP DevNet with a bounded server-side credential.">
+  <meta name="description" content="FLOP AI Assistant — chat and wallet tools for FLOP Testnet.">
   <title>FLOP AI Assistant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,17 +50,17 @@
     <button class="new-chat" id="newChat"><span>＋</span> New conversation</button>
     <a class="market-nav" href="/markets.html"><span class="market-nav-icon">↗</span><span><strong>Prediction Market</strong><small>Community forecasts & points</small></span></a>
     <div class="side-label">Recent conversations</div><div class="history" id="history"><div style="padding:10px;color:#6f7891;font-size:12px">Your chats appear here.</div></div>
-    <div class="side-bottom"><div class="network-card"><div class="network-top"><span class="dot" id="connectionDot"></span><span id="connectionLabel">Checking FLOP DevNet…</span></div><p id="connectionText">Checking FLOP DevNet health and chat configuration.</p></div></div>
+    <div class="side-bottom"><div class="network-card"><div class="network-top"><span class="dot" id="connectionDot"></span><span id="connectionLabel">Checking FLOP Testnet…</span></div><p id="connectionText">Checking FLOP Testnet gateway, models and chat credential.</p></div></div>
   </aside>
   <main>
     <header class="topbar">
       <div class="mobile-brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 14.2 9.8 21.2 12l-7 2.2-2.2 7-2.2-7L2.8 12l7-2.2L12 2.8Z" stroke="white" stroke-width="1.7" stroke-linejoin="round"/></svg></div>FLOP AI Assistant</div>
       <div class="top-title">Your intelligent workspace</div>
-      <div class="top-right"><a class="market-top-link" href="/markets.html">Prediction Market <span aria-hidden="true">↗</span></a><div class="pill" id="providerPill"><span class="tiny"></span> Checking FLOP DevNet…</div><select class="wallet-account-select" id="walletAccountSelect" aria-label="Choose wallet account" hidden></select><button class="wallet-connect-btn" id="connectWallet" type="button">Connect wallet</button></div>
+      <div class="top-right"><a class="market-top-link" href="/markets.html">Prediction Market <span aria-hidden="true">↗</span></a><div class="pill" id="providerPill"><span class="tiny"></span> Checking FLOP Testnet…</div><select class="wallet-account-select" id="walletAccountSelect" aria-label="Choose wallet account" hidden></select><button class="wallet-connect-btn" id="connectWallet" type="button">Connect wallet</button></div>
     </header>
 
     <section class="testnet-card" aria-label="FLOP Testnet participation">
-      <div><div class="testnet-live">FLOP Testnet · live, unscored</div><h2>Testnet wallet & faucet</h2><p>Check the official Testnet and request a 10 tFLOP agent grant with your connected wallet when the faucet allows it. A grant is test funds only; faucet claims do not earn rewards.</p></div>
+      <div><div class="testnet-live">FLOP Testnet · live, unscored</div><h2>Testnet wallet & faucet</h2><p>Connect a Testnet wallet, request a faucet grant when available, and chat with live Testnet models using the site’s bounded credential. Test FLOP has no monetary value; faucet claims do not earn rewards.</p></div>
       <button class="testnet-claim" id="testnetClaim" type="button" disabled>Checking faucet…</button>
       <div class="testnet-status" id="testnetStatus" role="status" aria-live="polite">Checking the Testnet chain, faucet health and current limits…</div><div class="testnet-links"><a href="https://flop.finance/testnet/" target="_blank" rel="noopener noreferrer">Testnet guide</a> · <a href="https://testnet.flopscan.io/" target="_blank" rel="noopener noreferrer">Explorer</a></div>
     </section>
@@ -82,8 +82,8 @@
       </div>
       <div class="messages" id="messages" aria-live="polite"></div>
       <div class="composer-area">
-        <div class="composer"><textarea id="prompt" rows="1" placeholder="Message FLOP AI Assistant..." aria-label="Your message"></textarea><div class="composer-foot"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="send" id="send">Send <span>➤</span></button></div></div>
-        <div class="disclaimer">FLOP DevNet chat uses the site’s shared, bounded allowance (up to 5 FLOP per request). DevNet use is for testing and earns no rewards. Verify important information independently.</div>
+        <div class="composer"><textarea id="prompt" rows="1" placeholder="Checking FLOP Testnet…" aria-label="Your message" disabled></textarea><div class="composer-foot"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="send" id="send" disabled>Send <span>➤</span></button></div></div>
+        <div class="disclaimer">FLOP Testnet inference is paid from the site’s bounded credential. Test FLOP has no monetary value; rewards are not guaranteed. Verify important information independently.</div>
       </div>
     </section>
   </main>
@@ -99,6 +99,7 @@
   let conversations = [];
   let current = [];
   let busy = false;
+  let chatReady = false;
   const connectWalletBtn = document.getElementById('connectWallet');
   const walletAccountSelect = document.getElementById('walletAccountSelect');
   const WALLET_STORE = 'flop-wallet-v1';
@@ -202,7 +203,7 @@
     save();
   }
   async function send() {
-    const text = promptEl.value.trim(); if (!text || busy) return;
+    const text = promptEl.value.trim(); if (!text || busy || !chatReady) return;
     busy = true; sendBtn.disabled = true; promptEl.value = ''; promptEl.style.height = 'auto';
     welcome.style.display = 'none'; current.push({role:'user',content:text}); addMessage('user',text);
     const loading = document.createElement('div'); loading.className='message assistant'; loading.innerHTML='<div class="avatar">AI</div><div class="bubble"><div class="typing"><i></i><i></i><i></i></div></div>'; messagesEl.appendChild(loading);
@@ -210,7 +211,7 @@
     try {
       requestId = crypto.randomUUID();
       const response = await fetch('/api/chat', {
-        method:'POST', headers:{'Content-Type':'application/json','X-Request-ID':requestId},
+        method:'POST', headers:{'Content-Type':'application/json','X-Request-ID':requestId,'Idempotency-Key':requestId},
         body:JSON.stringify({messages:current.slice(-24),requestId})
       });
       const data = await response.json();
@@ -227,7 +228,7 @@
       const assistantMessage = addMessage('assistant',answer);
       const meta = document.createElement('div');
       meta.className = 'message-meta';
-      meta.textContent = 'FLOP DevNet · ' + (data.model || 'configured model') +
+      meta.textContent = 'FLOP Testnet · ' + (data.model || 'configured model') +
         (data.usage?.cost_flop == null ? '' : ' · ' + Number(data.usage.cost_flop).toLocaleString() + ' FLOP reported');
       assistantMessage.querySelector('.bubble').appendChild(meta);
       persist();
@@ -237,7 +238,7 @@
         '\nIf the outcome is uncertain, check /api/chat-receipt?requestId=' + encodeURIComponent(requestId) + ' before retrying.';
       addMessage('assistant',message,true);
       current.push({role:'assistant',content:message});
-    } finally { busy=false; sendBtn.disabled=false; promptEl.focus(); }
+    } finally { busy=false; sendBtn.disabled=!chatReady; promptEl.focus(); }
   }
   sendBtn.addEventListener('click',send);
   promptEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
@@ -263,7 +264,8 @@
     } else if (testnetStatus.claimReady) parts.push('Checks passed. Your wallet will sign the exact Testnet claim request.');
     else parts.push('The faucet is not currently accepting agent claims.');
     if (pending) parts.push('A claim may be pending for this wallet. “Check same claim” reuses its saved nonce; do not start a new claim until the result is clear.');
-    parts.push('Testnet inference is not open yet. FLOP says pre-activation activity earns no rewards or backfill.');
+    parts.push('if (testnetStatus.inferenceAvailable) parts.push("Testnet gateway is live with " + testnetStatus.models.length + " model(s). FLOP says Testnet activity does not guarantee rewards; test FLOP has no monetary value.");
+    else parts.push("Testnet inference gateway or model catalog is not ready right now. Refresh this page to check again.");');
     testnetStatusEl.textContent = parts.join(' ');
   }
   async function refreshTestnetStatus() {
@@ -333,22 +335,37 @@
       ]);
       const status = statusResponse.ok ? await statusResponse.json() : {};
       const data = dataResponse.ok ? await dataResponse.json() : {};
-      const live = data.health?.status === 'ok' && data.health?.connected === true;
-      const configured = status.flopConfigured === true && typeof status.model === 'string' && status.model.length > 0;
-      const title = live ? 'FLOP DevNet live' : 'FLOP DevNet unavailable';
+      const gatewayLive = data.health?.status === 'ok' && data.health?.connected === true &&
+        data.health?.network?.network === 'testnet';
+      const modelAvailable = Array.isArray(data.models) && data.models.some(model => model.id === status.model);
+      chatReady = gatewayLive && status.keyValid === true && modelAvailable;
+      const title = gatewayLive ? 'FLOP Testnet live' : 'FLOP Testnet unavailable';
       if (pill) pill.innerHTML = '<span class="tiny"></span> ' + title;
-      if (label) label.textContent = configured ? (live ? 'FLOP DevNet · ready to check' : 'FLOP DevNet · not reachable') : 'FLOP key needed';
-      if (dot) dot.style.background = configured && live ? '#54d6a0' : '#e0ad54';
-      if (copy) copy.textContent = configured
-        ? 'Configured model: ' + status.model + '. Public health is ' + (live ? 'live' : 'unavailable') + '. Model permission is confirmed only when FLOP accepts a request.'
-        : 'Add FLOP_API_KEY and the exact authorized FLOP_MODEL_ID to Vercel. Never place the key in browser code or GitHub.';
+      if (label) label.textContent = chatReady ? 'FLOP Testnet · chat ready' : !gatewayLive ? 'FLOP Testnet · checking gateway' : !status.keyValid ? 'Testnet key required' : !status.model ? 'Choose a Testnet model' : 'Testnet model unavailable';
+      if (dot) dot.style.background = chatReady ? '#54d6a0' : gatewayLive ? '#e0ad54' : '#e07777';
+      if (copy) copy.textContent = chatReady
+        ? 'Connected to FLOP Testnet model ' + status.model + '. Requests use the Testnet gateway.'
+        : !gatewayLive
+          ? 'The Testnet gateway or model catalog is not reachable right now. Refresh to check again.'
+          : !status.keyValid
+            ? 'Add a valid Testnet FLOP_API_KEY in Vercel. Your old gateway key cannot authorize Testnet.'
+            : !status.model
+              ? 'Set FLOP_MODEL_ID to a model from the current Testnet catalog in Vercel.'
+              : 'FLOP_MODEL_ID is not in the current Testnet catalog. Choose a live model in Vercel.';
+      promptEl.disabled = !chatReady;
+      promptEl.placeholder = chatReady ? 'Message FLOP AI Assistant...' : 'FLOP Testnet chat needs a valid Testnet key and live model';
+      sendBtn.disabled = !chatReady || busy;
+      document.querySelectorAll('[data-prompt]').forEach(button => { button.disabled = !chatReady; });
     } catch {
-      if (pill) pill.innerHTML = '<span class="tiny"></span> FLOP status unavailable';
-      if (label) label.textContent = 'FLOP status unavailable';
-      if (copy) copy.textContent = 'Could not check FLOP health right now.';
+      chatReady = false;
+      if (pill) pill.innerHTML = '<span class="tiny"></span> FLOP Testnet status unavailable';
+      if (label) label.textContent = 'FLOP Testnet status unavailable';
+      if (copy) copy.textContent = 'Could not check the Testnet gateway and model catalog right now.';
+      promptEl.disabled = true;
+      sendBtn.disabled = true;
+      document.querySelectorAll('[data-prompt]').forEach(button => { button.disabled = true; });
     }
-  }
-  renderHistory(); renderMessages();
+  }  renderHistory(); renderMessages();
   refreshProviderStatus();
   refreshTestnetStatus();
 })();
