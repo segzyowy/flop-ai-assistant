@@ -38,6 +38,8 @@
     @media(max-width:760px){.market-top-link{padding:8px;font-size:10px}.top-right{gap:7px}.app{grid-template-columns:1fr}aside{display:none}.topbar{height:62px;padding:0 17px}.mobile-brand{display:flex;align-items:center;gap:8px;font:700 14px "Space Grotesk"}.mobile-brand .logo{width:30px;height:30px;border-radius:10px}.top-title{display:none}.chat-wrap{padding:30px 16px 18px}.welcome{margin:auto 0 25px}.suggestions{grid-template-columns:1fr}.message{max-width:96%}.pill{font-size:10px}}
     .wallet-connect-btn{border:1px solid #8171d0;background:linear-gradient(135deg,#7464dc,#397f99);color:#fff;border-radius:11px;padding:9px 13px;font:700 11px "DM Sans",sans-serif;white-space:nowrap;box-shadow:0 5px 18px #5742b533;transition:.18s}.wallet-connect-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}.wallet-connect-btn:disabled{opacity:.65;cursor:wait}.wallet-account-select{max-width:170px;border:1px solid var(--line);background:#121625;color:#e7eaf6;border-radius:10px;padding:8px 9px;font:500 10px "DM Sans",sans-serif}
     @media(max-width:760px){.pill{display:none}.topbar{gap:7px}.top-right{gap:6px;min-width:0}.market-top-link{font-size:0;padding:8px 9px}.market-top-link span{font-size:14px}.wallet-connect-btn{padding:8px 9px;font-size:10px}.wallet-account-select{max-width:110px;padding:7px;font-size:9px}}
+
+    .testnet-card{width:min(900px,calc(100% - 56px));margin:16px auto 0;padding:17px 18px;border:1px solid #316454;border-radius:14px;background:linear-gradient(125deg,#102b28,#111b2a);display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}.testnet-card h2{font:600 15px "Space Grotesk";margin:0}.testnet-card p{font-size:11px;line-height:1.6;color:#b2c8c4;margin:6px 0 0}.testnet-live{color:#76e3b1;font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700}.testnet-claim{border:1px solid #41a57e;background:#164b3c;color:#eafff5;border-radius:9px;padding:10px 13px;font-size:11px;font-weight:700;white-space:nowrap}.testnet-claim:disabled{opacity:.5;cursor:not-allowed}.testnet-status{grid-column:1/-1;padding-top:10px;border-top:1px solid #ffffff18;font-size:11px;line-height:1.55;color:#a8b9b7}.testnet-status a,.testnet-links a{color:#9cd9ff}.testnet-links{grid-column:1/-1;font-size:10px;color:#9cd9ff}@media(max-width:760px){.testnet-card{width:calc(100% - 28px);grid-template-columns:1fr;margin-top:12px;padding:13px}.testnet-claim{grid-column:1/-1;width:100%}.testnet-status{grid-column:auto}}
     .message-meta{margin-top:8px;padding-top:7px;border-top:1px solid #ffffff17;color:#8ea2b8;font-size:10px;line-height:1.4}
   </style>
 </head>
@@ -57,6 +59,11 @@
       <div class="top-right"><a class="market-top-link" href="/markets.html">Prediction Market <span aria-hidden="true">↗</span></a><div class="pill" id="providerPill"><span class="tiny"></span> Checking FLOP DevNet…</div><select class="wallet-account-select" id="walletAccountSelect" aria-label="Choose wallet account" hidden></select><button class="wallet-connect-btn" id="connectWallet" type="button">Connect wallet</button></div>
     </header>
 
+    <section class="testnet-card" aria-label="FLOP Testnet participation">
+      <div><div class="testnet-live">FLOP Testnet · live, unscored</div><h2>Testnet wallet & faucet</h2><p>Check the official Testnet and request a 10 tFLOP agent grant with your connected wallet when the faucet allows it. A grant is test funds only; faucet claims do not earn rewards.</p></div>
+      <button class="testnet-claim" id="testnetClaim" type="button" disabled>Checking faucet…</button>
+      <div class="testnet-status" id="testnetStatus" role="status" aria-live="polite">Checking the Testnet chain, faucet health and current limits…</div><div class="testnet-links"><a href="https://flop.finance/testnet/" target="_blank" rel="noopener noreferrer">Testnet guide</a> · <a href="https://testnet.flopscan.io/" target="_blank" rel="noopener noreferrer">Explorer</a></div>
+    </section>
     <section aria-label="Community prediction market" style="width:min(900px,calc(100% - 56px));margin:0 auto;padding:15px 18px;border:1px solid #3b3761;border-radius:14px;background:linear-gradient(120deg,#1d1b38,#111b2a);display:flex;justify-content:space-between;align-items:center;gap:16px">
       <div><div style="font:600 13px &quot;Space Grotesk&quot;;color:#eee">Crypto Forecasts</div><p style="font-size:11px;line-height:1.5;color:#9299b2;margin:5px 0 0">Make a weekly forecast on BTC, ETH, SOL and more. Free to use; signed forecast proofs are public on Technocore.</p></div>
       <a href="/markets.html" style="flex:0 0 auto;border:1px solid #6659aa;background:#252044;color:#fff;border-radius:9px;padding:10px 13px;font-size:11px;font-weight:700;text-decoration:none">Explore markets ↗</a>
@@ -147,7 +154,7 @@
       walletAccountSelect.hidden = walletChoices.length < 2;
       const selected = walletChoices[Number(walletAccountSelect.value)];
       walletAccount = selected.account; walletSigner = selected.signer;
-      saveWallet(selected); updateWalletButton(selected);
+      saveWallet(selected); updateWalletButton(selected); renderTestnetStatus();
     } catch (error) {
       if (!quiet) { updateWalletButton(null); connectWalletBtn.title = error.message || 'Could not connect wallet.'; }
     } finally {
@@ -158,7 +165,7 @@
   walletAccountSelect.addEventListener('change', () => {
     const selected = walletChoices[Number(walletAccountSelect.value)];
     walletAccount = selected?.account || null; walletSigner = selected?.signer || null;
-    if (selected) { saveWallet(selected); updateWalletButton(selected); }
+    if (selected) { saveWallet(selected); updateWalletButton(selected); renderTestnetStatus(); }
   });
   try {
     const savedWallet = JSON.parse(localStorage.getItem(WALLET_STORE) || 'null');
@@ -237,6 +244,83 @@
   promptEl.addEventListener('input',()=>{promptEl.style.height='auto';promptEl.style.height=Math.min(promptEl.scrollHeight,160)+'px';});
   document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{promptEl.value=b.dataset.prompt;send();}));
   document.getElementById('newChat').addEventListener('click',()=>{current=[];renderMessages();promptEl.focus();});
+  const testnetClaimBtn = document.getElementById('testnetClaim');
+  const testnetStatusEl = document.getElementById('testnetStatus');
+  let testnetStatus = null;
+  let testnetBusy = false;
+  function pendingClaimKey(address) { return 'flop-testnet-claim-pending-v1:' + address; }
+  function renderTestnetStatus() {
+    if (!testnetStatus) return;
+    const pending = walletAccount && localStorage.getItem(pendingClaimKey(walletAccount.address));
+    testnetClaimBtn.disabled = testnetBusy || !(testnetStatus.chainMatches && testnetStatus.rpcMatches && testnetStatus.healthReady && walletAccount && walletSigner && (testnetStatus.claimReady || pending));
+    testnetClaimBtn.textContent = testnetBusy ? 'Waiting for wallet…' : pending ? 'Check same claim' : !walletAccount ? 'Connect wallet to claim' : testnetStatus.claimReady ? 'Claim 10 test FLOP' : 'Claim unavailable';
+    const parts = [];
+    if (!testnetStatus.chainMatches || !testnetStatus.rpcMatches) parts.push('Network identity check failed; do not sign a claim.');
+    else if (!testnetStatus.healthReady) parts.push('Faucet health check is not ready; refresh later.');
+    else if (testnetStatus.limits?.faucet?.status === 'daily_cap_reached') {
+      const next = testnetStatus.limits.faucet.dailyCap?.nextFreeAt;
+      parts.push('The faucet daily cap is currently full.' + (next ? ' It reports the next opening at ' + new Date(next).toLocaleString() + '.' : ''));
+    } else if (testnetStatus.claimReady) parts.push('Checks passed. Your wallet will sign the exact Testnet claim request.');
+    else parts.push('The faucet is not currently accepting agent claims.');
+    if (pending) parts.push('A claim may be pending for this wallet. “Check same claim” reuses its saved nonce; do not start a new claim until the result is clear.');
+    parts.push('Testnet inference is not open yet. FLOP says pre-activation activity earns no rewards or backfill.');
+    testnetStatusEl.textContent = parts.join(' ');
+  }
+  async function refreshTestnetStatus() {
+    testnetClaimBtn.disabled = true;
+    testnetClaimBtn.textContent = 'Checking faucet…';
+    try {
+      const response = await fetch('/api/testnet-status', {cache:'no-store'});
+      testnetStatus = await response.json();
+      if (!response.ok && !testnetStatus.error) throw new Error('Status check failed.');
+      renderTestnetStatus();
+    } catch {
+      testnetStatus = {chainMatches:false,rpcMatches:false,healthReady:false,claimReady:false};
+      testnetStatusEl.textContent = 'Could not verify FLOP Testnet and faucet status. Refresh before signing anything.';
+      testnetClaimBtn.textContent = 'Status unavailable';
+      testnetClaimBtn.disabled = true;
+    }
+  }
+  async function claimTestnet() {
+    if (!walletAccount || !walletSigner) { connectWalletBtn.click(); return; }
+    await refreshTestnetStatus();
+    const pendingKey = pendingClaimKey(walletAccount.address);
+    let nonce = localStorage.getItem(pendingKey);
+    const reconcile = Boolean(nonce);
+    if (!testnetStatus?.chainMatches || !testnetStatus?.rpcMatches || !testnetStatus?.healthReady || (!testnetStatus?.claimReady && !nonce)) {
+      renderTestnetStatus(); return;
+    }
+    if (!nonce) {
+      const previous = BigInt(localStorage.getItem('flop-testnet-last-nonce-v1:' + walletAccount.address) || '0');
+      const now = BigInt(Date.now());
+      nonce = String(now > previous ? now : previous + 1n);
+    }
+    const message = 'flop-faucet-agent/v1|' + testnetStatus.genesisHash + '|' + walletAccount.address + '|' + nonce;
+    const data = '0x' + Array.from(new TextEncoder().encode(message), byte => byte.toString(16).padStart(2, '0')).join('');
+    testnetBusy = true; renderTestnetStatus();
+    try {
+      const signed = await walletSigner.signRaw({address:walletAccount.address,data,type:'bytes'});
+      if (typeof signed?.signature !== 'string' || !/^0x[0-9a-f]{128}$/i.test(signed.signature)) throw new Error('The wallet returned an unsupported signature. No claim was sent.');
+      localStorage.setItem(pendingKey, nonce);
+      localStorage.setItem('flop-testnet-last-nonce-v1:' + walletAccount.address, nonce);
+      const response = await fetch('/api/testnet-claim', {
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({address:walletAccount.address,nonce,signature:signed.signature,reconcile})
+      });
+      const result = await response.json();
+      if (response.ok) {
+        const tx = result.txHash ? ' Transaction: ' + result.txHash + '.' : '';
+        testnetStatusEl.textContent = (result.message || 'Faucet accepted the signed request.') + tx + ' If the result says included, wait for a finalized block before spending. Use “Check same claim” to safely look up this request again.';
+      } else {
+        testnetStatusEl.textContent = (result.message || result.error || 'The faucet did not accept this claim.') + (result.outcomeUnknown ? ' Keep this nonce and retry only with “Check same claim” after refreshing status.' : '');
+      }
+      await refreshTestnetStatus();
+    } catch (error) {
+      testnetStatusEl.textContent = (error?.message || 'The wallet or faucet request failed.') + (localStorage.getItem(pendingKey) ? ' Keep this nonce and use “Check same claim” after refreshing status.' : ' No claim was confirmed.');
+    } finally { testnetBusy = false; renderTestnetStatus(); }
+  }
+  testnetClaimBtn.addEventListener('click', claimTestnet);
+  
   async function refreshProviderStatus() {
     const pill = document.getElementById('providerPill');
     const dot = document.getElementById('connectionDot');
@@ -266,6 +350,7 @@
   }
   renderHistory(); renderMessages();
   refreshProviderStatus();
+  refreshTestnetStatus();
 })();
 </script>
 </body>
