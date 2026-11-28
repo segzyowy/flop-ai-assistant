@@ -31,5 +31,5 @@ export const config = Object.freeze({
   openaiApiKey: process.env.OPENAI_API_KEY ?? '',
   openaiModel: process.env.OPENAI_MODEL ?? 'gpt-6-astra',
   flopApiKey: process.env.FLOP_API_KEY ?? '',
-  flopModel: process.env.FLOP_MODEL_ID ?? 'qwen/qwen2.5-0.5b-instruct'
+  flopModel: process.env.FLOP_MODEL_ID ?? ''
 });
