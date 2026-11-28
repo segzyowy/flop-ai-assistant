@@ -1,4 +1,4 @@
-const FLOP_BASE = "https://api.flop.network/v1";
+const FLOP_BASE = "https://gateway.testnet.flop.network/v1";
 
 async function checkEndpoint(url) {
   try {
@@ -31,7 +31,7 @@ export default async function handler(request, response) {
 
   response.setHeader("Cache-Control", "no-store");
   const [health, models] = await Promise.all([
-    checkEndpoint("https://api.flop.network/health"),
+    checkEndpoint("https://gateway.testnet.flop.network/health"),
     checkEndpoint(`${FLOP_BASE}/models`)
   ]);
   const modelIds = Array.isArray(models.body?.data)
@@ -43,8 +43,8 @@ export default async function handler(request, response) {
     health: {
       ok: health.ok,
       status: health.status,
-      networkStatus: health.body?.network?.status ?? null,
-      network: health.body?.network?.network ?? null,
+      network: "testnet",
+      networkStatus: health.body?.status ?? null,
       errorName: health.errorName ?? null,
       errorCode: health.errorCode ?? null
     },
