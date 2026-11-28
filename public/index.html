@@ -60,7 +60,7 @@
     </header>
 
     <section class="testnet-card" aria-label="FLOP Testnet participation">
-      <div><div class="testnet-live">FLOP Testnet · live, unscored</div><h2>Testnet wallet & faucet</h2><p>Connect a Testnet wallet, request a faucet grant when available, and chat with live Testnet models using the site’s bounded credential. Test FLOP has no monetary value; faucet claims do not earn rewards.</p></div>
+      <div><div class="testnet-live">FLOP Testnet · live, unscored</div><h2>Community inference</h2><p>Connect a wallet to sign each community inference request. FLOP requests use the site’s bounded credential; a wallet signature is not a FLOP payment or proof of on-chain settlement. Test FLOP has no monetary value.</p></div>
       <button class="testnet-claim" id="testnetClaim" type="button" disabled>Checking faucet…</button>
       <div class="testnet-status" id="testnetStatus" role="status" aria-live="polite">Checking the Testnet chain, faucet health and current limits…</div><div class="testnet-links"><a href="https://flop.finance/testnet/" target="_blank" rel="noopener noreferrer">Testnet guide</a> · <a href="https://testnet.flopscan.io/" target="_blank" rel="noopener noreferrer">Explorer</a></div>
     </section>
@@ -71,8 +71,8 @@
     <section class="chat-wrap">
       <div class="welcome" id="welcome">
         <div class="orb"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 14.2 9.8 21.2 12l-7 2.2-2.2 7-2.2-7L2.8 12l7-2.2L12 2.8Z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/><path d="m18.5 2 .8 2.7L22 5.5l-2.7.8-.8 2.7-.8-2.7-2.7-.8 2.7-.8.8-2.7Z" fill="white"/></svg></div>
-        <div class="eyebrow">Powered by curiosity</div><h1>Ask anything.<br><span class="gradient">Explore everything.</span></h1>
-        <p>Your AI assistant for everyday questions, learning, Web3 research and creative thinking. What would you like to explore today?</p>
+        <div class="eyebrow">Community-signed AI requests</div><h1>Ask together.<br><span class="gradient">Sign every request.</span></h1>
+        <p>Connect a Polkadot-compatible wallet. Each request is signed by your account, verified by the app, and shown with its request hash. Settlement is displayed only when FLOP returns a receipt.</p>
         <div class="suggestions">
           <button class="suggestion" data-prompt="Explain blockchain in simple terms."><b>◇ Learn something</b>Explain blockchain in simple terms</button>
           <button class="suggestion" data-prompt="Help me research a Web3 project. What should I investigate?"><b>⌘ Explore Web3</b>Research a crypto project safely</button>
@@ -82,8 +82,8 @@
       </div>
       <div class="messages" id="messages" aria-live="polite"></div>
       <div class="composer-area">
-        <div class="composer"><textarea id="prompt" rows="1" placeholder="Checking FLOP Testnet…" aria-label="Your message" disabled></textarea><div class="composer-foot"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="send" id="send" disabled>Send <span>➤</span></button></div></div>
-        <div class="disclaimer">FLOP Testnet inference is paid from the site’s bounded credential. Test FLOP has no monetary value; rewards are not guaranteed. Verify important information independently.</div>
+        <div class="composer"><textarea id="prompt" rows="1" placeholder="Checking FLOP Testnet…" aria-label="Your message" disabled></textarea><div class="composer-foot"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="send" id="send" disabled>Sign &amp; send <span>➤</span></button></div></div>
+        <div class="disclaimer">Your wallet signs a short-lived hash of the model and chat payload. Chat text is sent to this site. The site’s bounded credential handles the FLOP request; wallet signing is not a payment or on-chain settlement. Rewards are not guaranteed.</div>
       </div>
     </section>
   </main>
@@ -100,6 +100,7 @@
   let current = [];
   let busy = false;
   let chatReady = false;
+  let configuredModel = null;
   const connectWalletBtn = document.getElementById('connectWallet');
   const walletAccountSelect = document.getElementById('walletAccountSelect');
   const WALLET_STORE = 'flop-wallet-v1';
@@ -120,6 +121,13 @@
       : 'Connect wallet';
     connectWalletBtn.title = choice ? 'Wallet connected. Click to refresh wallet access.' : 'Connect a Polkadot-compatible wallet';
     connectWalletBtn.setAttribute('aria-label', choice ? 'Connected wallet ' + shortWallet(choice.account.address) : 'Connect wallet');
+  }
+  function syncComposer() {
+    const ready = chatReady && Boolean(walletAccount && walletSigner);
+    promptEl.disabled = !ready;
+    promptEl.placeholder = !chatReady ? 'FLOP Testnet inference is not ready' : !walletAccount ? 'Connect a wallet to sign your request' : 'Message FLOP AI Assistant…';
+    sendBtn.disabled = !ready || busy;
+    document.querySelectorAll('[data-prompt]').forEach(button => { button.disabled = !ready; });
   }
   async function connectWallet(preferred = null, quiet = false) {
     if (!quiet) connectWalletBtn.disabled = true;
@@ -155,9 +163,10 @@
       walletAccountSelect.hidden = walletChoices.length < 2;
       const selected = walletChoices[Number(walletAccountSelect.value)];
       walletAccount = selected.account; walletSigner = selected.signer;
-      saveWallet(selected); updateWalletButton(selected); renderTestnetStatus();
+      saveWallet(selected); updateWalletButton(selected); syncComposer(); renderTestnetStatus();
     } catch (error) {
       if (!quiet) { updateWalletButton(null); connectWalletBtn.title = error.message || 'Could not connect wallet.'; }
+      walletAccount = null; walletSigner = null; syncComposer();
     } finally {
       if (!quiet) connectWalletBtn.disabled = false;
     }
@@ -166,7 +175,7 @@
   walletAccountSelect.addEventListener('change', () => {
     const selected = walletChoices[Number(walletAccountSelect.value)];
     walletAccount = selected?.account || null; walletSigner = selected?.signer || null;
-    if (selected) { saveWallet(selected); updateWalletButton(selected); renderTestnetStatus(); }
+    if (selected) { saveWallet(selected); updateWalletButton(selected); syncComposer(); renderTestnetStatus(); }
   });
   try {
     const savedWallet = JSON.parse(localStorage.getItem(WALLET_STORE) || 'null');
@@ -204,16 +213,43 @@
   }
   async function send() {
     const text = promptEl.value.trim(); if (!text || busy || !chatReady) return;
+    if (!walletAccount || !walletSigner) {
+      addMessage('assistant','Connect your Polkadot-compatible wallet first. Each request must be signed by the account shown in the header.',true);
+      return;
+    }
     busy = true; sendBtn.disabled = true; promptEl.value = ''; promptEl.style.height = 'auto';
     welcome.style.display = 'none'; current.push({role:'user',content:text}); addMessage('user',text);
     const loading = document.createElement('div'); loading.className='message assistant'; loading.innerHTML='<div class="avatar">AI</div><div class="bubble"><div class="typing"><i></i><i></i><i></i></div></div>'; messagesEl.appendChild(loading);
     let requestId = '';
+    let requestSent = false;
     try {
       requestId = crypto.randomUUID();
-      const response = await fetch('/api/chat', {
-        method:'POST', headers:{'Content-Type':'application/json','X-Request-ID':requestId,'Idempotency-Key':requestId},
-        body:JSON.stringify({messages:current.slice(-24),requestId})
+      const messages = current.slice(-24).map(({role,content}) => ({role,content:content.trim()}));
+      const model = configuredModel;
+      if (!model) throw new Error('The Testnet model is not configured. Refresh the page to check status.');
+      const requestHashInput = JSON.stringify({model,messages,max_tokens:384});
+      const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(requestHashInput));
+      const requestHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+      const expiresAt = Date.now() + 4 * 60 * 1000;
+      const statement = JSON.stringify({
+        app:'FLOP AI Assistant',version:1,network:'testnet',requestId,
+        address:walletAccount.address,model,requestHash,expiresAt
       });
+      const signedBytes = new TextEncoder().encode(statement);
+      const signatureData = '0x' + Array.from(signedBytes, byte => byte.toString(16).padStart(2,'0')).join('');
+      const signed = await walletSigner.signRaw({address:walletAccount.address,data:signatureData,type:'bytes'});
+      if (typeof signed?.signature !== 'string' || !/^0x[0-9a-f]{128}$/i.test(signed.signature)) {
+        throw new Error('Your wallet returned an unsupported signature. No inference request was sent.');
+      }
+      const response = await fetch('/api/chat', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-Request-ID':requestId,'Idempotency-Key':requestId},
+        body:JSON.stringify({
+          messages,requestId,
+          authorization:{address:walletAccount.address,signature:signed.signature,expiresAt}
+        })
+      });
+      requestSent = true;
       const data = await response.json();
       loading.remove();
       if (!response.ok) {
@@ -228,17 +264,23 @@
       const assistantMessage = addMessage('assistant',answer);
       const meta = document.createElement('div');
       meta.className = 'message-meta';
+      const signedBy = data.walletAuthorization?.address ? shortWallet(data.walletAuthorization.address) : 'wallet';
       meta.textContent = 'FLOP Testnet · ' + (data.model || 'configured model') +
-        (data.usage?.cost_flop == null ? '' : ' · ' + Number(data.usage.cost_flop).toLocaleString() + ' FLOP reported');
+        ' · wallet signature verified for ' + signedBy +
+        (data.walletAuthorization?.requestHash ? ' · request hash ' + data.walletAuthorization.requestHash.slice(0,16) : '') +
+        (data.usage?.cost_flop == null ? '' : ' · ' + Number(data.usage.cost_flop).toLocaleString() + ' FLOP reported') +
+        (data.receipt?.channelId ? ' · channel ' + data.receipt.channelId : '') +
+        (data.receipt?.settlementStatus ? ' · settlement ' + data.receipt.settlementStatus : '') +
+        (data.receipt?.miner ? ' · miner ' + shortWallet(data.receipt.miner) : '');
       assistantMessage.querySelector('.bubble').appendChild(meta);
       persist();
     } catch (err) {
       loading.remove();
-      const message = (err.message || 'Something went wrong.') + '\nRequest ID: ' + requestId +
-        '\nIf the outcome is uncertain, check /api/chat-receipt?requestId=' + encodeURIComponent(requestId) + ' before retrying.';
+      const message = (err.message || 'Something went wrong.') + (requestId ? '\nRequest ID: ' + requestId : '') +
+        (requestSent ? '\nIf the outcome is uncertain, check /api/chat-receipt?requestId=' + encodeURIComponent(requestId) + ' before retrying.' : '\nNo inference request was sent.');
       addMessage('assistant',message,true);
       current.push({role:'assistant',content:message});
-    } finally { busy=false; sendBtn.disabled=!chatReady; promptEl.focus(); }
+    } finally { busy=false; syncComposer(); promptEl.focus(); }
   }
   sendBtn.addEventListener('click',send);
   promptEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
@@ -264,8 +306,11 @@
     } else if (testnetStatus.claimReady) parts.push('Checks passed. Your wallet will sign the exact Testnet claim request.');
     else parts.push('The faucet is not currently accepting agent claims.');
     if (pending) parts.push('A claim may be pending for this wallet. “Check same claim” reuses its saved nonce; do not start a new claim until the result is clear.');
-    parts.push('if (testnetStatus.inferenceAvailable) parts.push("Testnet gateway is live with " + testnetStatus.models.length + " model(s). FLOP says Testnet activity does not guarantee rewards; test FLOP has no monetary value.");
-    else parts.push("Testnet inference gateway or model catalog is not ready right now. Refresh this page to check again.");');
+    if (testnetStatus.inferenceAvailable) {
+      parts.push("Testnet gateway is reachable with " + testnetStatus.models.length + " listed model(s). A model listing alone does not confirm a usable miner route or settled inference.");
+    } else {
+      parts.push("No verified public Testnet inference route is available to this app right now.");
+    }
     testnetStatusEl.textContent = parts.join(' ');
   }
   async function refreshTestnetStatus() {
@@ -334,36 +379,39 @@
         fetch('/api/flop-data', {cache:'no-store'})
       ]);
       const status = statusResponse.ok ? await statusResponse.json() : {};
+      configuredModel = typeof status.model === 'string' ? status.model : null;
       const data = dataResponse.ok ? await dataResponse.json() : {};
       const gatewayLive = data.health?.status === 'ok' && data.health?.connected === true &&
         data.health?.network?.network === 'testnet';
       const modelAvailable = Array.isArray(data.models) && data.models.some(model => model.id === status.model);
-      chatReady = gatewayLive && status.keyValid === true && modelAvailable;
-      const title = gatewayLive ? 'FLOP Testnet live' : 'FLOP Testnet unavailable';
+      chatReady = gatewayLive && status.keyValid === true && modelAvailable && status.inferenceRouteConfirmed === true;
+      const title = gatewayLive ? 'FLOP Testnet gateway reachable' : 'FLOP Testnet unavailable';
       if (pill) pill.innerHTML = '<span class="tiny"></span> ' + title;
-      if (label) label.textContent = chatReady ? 'FLOP Testnet · chat ready' : !gatewayLive ? 'FLOP Testnet · checking gateway' : !status.keyValid ? 'Testnet key required' : !status.model ? 'Choose a Testnet model' : 'Testnet model unavailable';
+      if (label) label.textContent = chatReady
+        ? (walletAccount ? 'FLOP Testnet · signed requests ready' : 'Connect wallet to sign requests')
+        : !gatewayLive ? 'FLOP Testnet · checking gateway' : !status.inferenceRouteConfirmed ? 'Testnet inference route unverified' : !status.keyValid ? 'Testnet credential unavailable' : !status.model ? 'Choose a Testnet model' : 'Testnet model unavailable';
       if (dot) dot.style.background = chatReady ? '#54d6a0' : gatewayLive ? '#e0ad54' : '#e07777';
       if (copy) copy.textContent = chatReady
-        ? 'Connected to FLOP Testnet model ' + status.model + '. Requests use the Testnet gateway.'
+        ? (walletAccount
+          ? 'Your wallet signs each request. The site credential sends it; signing is not a wallet payment or settlement.'
+          : 'Connect your wallet to sign each request. The site credential sends it; signing is not a wallet payment or settlement.')
         : !gatewayLive
           ? 'The Testnet gateway or model catalog is not reachable right now. Refresh to check again.'
-          : !status.keyValid
-            ? 'Add a valid Testnet FLOP_API_KEY in Vercel. Your old gateway key cannot authorize Testnet.'
-            : !status.model
-              ? 'Set FLOP_MODEL_ID to a model from the current Testnet catalog in Vercel.'
-              : 'FLOP_MODEL_ID is not in the current Testnet catalog. Choose a live model in Vercel.';
-      promptEl.disabled = !chatReady;
-      promptEl.placeholder = chatReady ? 'Message FLOP AI Assistant...' : 'FLOP Testnet chat needs a valid Testnet key and live model';
-      sendBtn.disabled = !chatReady || busy;
-      document.querySelectorAll('[data-prompt]').forEach(button => { button.disabled = !chatReady; });
+          : !status.inferenceRouteConfirmed
+            ? 'The official docs do not confirm an open Testnet inference route for this app. Model listings alone are not proof of working miner routing or settled sessions.'
+            : !status.keyValid
+              ? 'A usable Testnet gateway credential is not configured on this deployment.'
+              : !status.model
+                ? 'Set FLOP_MODEL_ID to a model from the current Testnet catalog in Vercel.'
+                : 'FLOP_MODEL_ID is not in the current Testnet catalog. Choose a live model in Vercel.';
+      syncComposer();
     } catch {
       chatReady = false;
       if (pill) pill.innerHTML = '<span class="tiny"></span> FLOP Testnet status unavailable';
       if (label) label.textContent = 'FLOP Testnet status unavailable';
       if (copy) copy.textContent = 'Could not check the Testnet gateway and model catalog right now.';
-      promptEl.disabled = true;
-      sendBtn.disabled = true;
-      document.querySelectorAll('[data-prompt]').forEach(button => { button.disabled = true; });
+      configuredModel = null;
+      syncComposer();
     }
   }  renderHistory(); renderMessages();
   refreshProviderStatus();
