@@ -1,39 +1,40 @@
 # FLOP AI Agent Starter
 
-A Node.js local agent with three model options: free local Ollama, the FLOP DevNet inference gateway, or OpenAI. The FLOP gateway uses the official `@flop-labs/client` package. It does not submit direct on-chain transactions.
+A Node.js local agent with three model options: free local Ollama, the FLOP Testnet inference gateway, or OpenAI. FLOP requests use the official OpenAI-compatible Testnet gateway at `https://gateway.testnet.flop.network/v1`. The app does not submit direct on-chain transactions.
 
-## Use the FLOP DevNet gateway
+## Use FLOP Testnet
 
-The gateway sends prompts to FLOP’s DevNet inference service. DevNet FLOP is for testing and has no real-world value or rewards. Gateway keys have limited model scope, quota, and expiry; requests use that allowance.
+The gateway key and model must both be issued/allowed for Testnet. DevNet keys and DevNet models do not authorize Testnet requests. Test FLOP has no monetary value; no rewards or airdrop eligibility are promised.
 
-1. Make sure the FLOP enrollment script has saved `FLOP_API_KEY` in this folder’s local `.env`. Never share that file or commit it.
-2. In PowerShell, go to `agent-starter` and install the official client:
+1. In PowerShell, create a Testnet credential with the latest CLI: `npx --yes --package @flop-labs/cli@latest flop --network testnet agent credential`. Follow its prompts, then note the exact model and credential location it reports. Do not use a DevNet credential.
+2. In PowerShell, go to `agent-starter` and install the project dependencies:
 
    ```powershell
    npm install
    ```
 
-3. Open `.env` in Notepad and set:
+3. Copy `.env.example` to `.env`, then set:
 
    ```env
    AI_PROVIDER=flop
-   FLOP_MODEL_ID=qwen/qwen2.5-0.5b-instruct
+   FLOP_API_KEY=your_private_testnet_credential
+   FLOP_MODEL_ID=the_exact_model_authorized_for_your_key
    ```
 
-   Keep the existing `FLOP_API_KEY` line unchanged. The model must match the scope returned during enrollment.
+   Do not paste the credential into chat, GitHub, or a public website. Keep it in the ignored local `.env` file.
 
-4. Check the configuration and start the agent:
+4. Check configuration and start the agent:
 
    ```powershell
    npm run status
    npm start
    ```
 
-5. Ask a simple question. Type `quit` to exit.
+5. Ask a short question. Type `quit` to exit.
 
-The agent connects to `https://api.flop.network/v1` through the official FLOP client. It does not use the private signing seed. The seed is only used for wallet enrollment and is never required by this app.
+The agent sends chat completions to `https://gateway.testnet.flop.network/v1/chat/completions` with a 128-token reply limit. It does not use your wallet seed or DID private key.
 
-## Use free local Ollama instead
+## Use free local Ollama
 
 Local Ollama runs on your computer and does not use FLOP or OpenAI API credits. Model inference uses your computer’s memory, processor/GPU, and electricity.
 
@@ -47,11 +48,11 @@ Local Ollama runs on your computer and does not use FLOP or OpenAI API credits. 
 
 ## Configuration and safety
 
-- `.env` is ignored by Git. Keep `FLOP_API_KEY` and `OPENAI_API_KEY` there, never in source files or GitHub.
-- `FLOP_MODEL_ID` must match the model allowed by your gateway key.
-- The app keeps chat context in memory for the current run. Notes saved with `remember` stay local in ignored `data/memory.jsonl`.
-- The public DID in the configuration is an identifier, not a signing key.
-- The gateway key expires. If requests report an expired key or quota error, use FLOP’s documented enrollment/support process; do not share the key.
+- `.env` is ignored by Git. Keep `FLOP_API_KEY` and `OPENAI_API_KEY` there; never put them in source files or GitHub.
+- `FLOP_MODEL_ID` must be an exact model authorized by the Testnet credential.
+- Chat context stays in memory for the current run. Notes saved with `remember` stay in ignored `data/memory.jsonl`.
+- The public DID in configuration is an identifier, not a signing key.
+- Testnet availability and credentials can change. A Testnet request may consume the key’s allowance.
 
 ## OpenAI option
 
