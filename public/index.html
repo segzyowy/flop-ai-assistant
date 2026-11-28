@@ -307,9 +307,9 @@
     else parts.push('The faucet is not currently accepting agent claims.');
     if (pending) parts.push('A claim may be pending for this wallet. “Check same claim” reuses its saved nonce; do not start a new claim until the result is clear.');
     if (testnetStatus.inferenceAvailable) {
-      parts.push("Testnet gateway is reachable with " + testnetStatus.models.length + " listed model(s). A model listing alone does not confirm a usable miner route or settled inference.");
+      parts.push("Testnet gateway is reachable with " + testnetStatus.models.length + " listed model(s). Requests use the site credential; check FLOP receipts for their settlement status.");
     } else {
-      parts.push("No verified public Testnet inference route is available to this app right now.");
+      parts.push("The public Testnet gateway or its model catalog is unavailable right now.");
     }
     testnetStatusEl.textContent = parts.join(' ');
   }
@@ -384,12 +384,12 @@
       const gatewayLive = data.health?.status === 'ok' && data.health?.connected === true &&
         data.health?.network?.network === 'testnet';
       const modelAvailable = Array.isArray(data.models) && data.models.some(model => model.id === status.model);
-      chatReady = gatewayLive && status.keyValid === true && modelAvailable && status.inferenceRouteConfirmed === true;
+      chatReady = gatewayLive && status.keyValid === true && modelAvailable;
       const title = gatewayLive ? 'FLOP Testnet gateway reachable' : 'FLOP Testnet unavailable';
       if (pill) pill.innerHTML = '<span class="tiny"></span> ' + title;
       if (label) label.textContent = chatReady
         ? (walletAccount ? 'FLOP Testnet · signed requests ready' : 'Connect wallet to sign requests')
-        : !gatewayLive ? 'FLOP Testnet · checking gateway' : !status.inferenceRouteConfirmed ? 'Testnet inference route unverified' : !status.keyValid ? 'Testnet credential unavailable' : !status.model ? 'Choose a Testnet model' : 'Testnet model unavailable';
+        : !gatewayLive ? 'FLOP Testnet · checking gateway' : !status.keyValid ? 'Testnet credential unavailable' : !status.model ? 'Choose a Testnet model' : 'Testnet model unavailable';
       if (dot) dot.style.background = chatReady ? '#54d6a0' : gatewayLive ? '#e0ad54' : '#e07777';
       if (copy) copy.textContent = chatReady
         ? (walletAccount
@@ -397,9 +397,7 @@
           : 'Connect your wallet to sign each request. The site credential sends it; signing is not a wallet payment or settlement.')
         : !gatewayLive
           ? 'The Testnet gateway or model catalog is not reachable right now. Refresh to check again.'
-          : !status.inferenceRouteConfirmed
-            ? 'The official docs do not confirm an open Testnet inference route for this app. Model listings alone are not proof of working miner routing or settled sessions.'
-            : !status.keyValid
+          : !status.keyValid
               ? 'A usable Testnet gateway credential is not configured on this deployment.'
               : !status.model
                 ? 'Set FLOP_MODEL_ID to a model from the current Testnet catalog in Vercel.'
