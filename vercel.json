@@ -2,8 +2,20 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "functions": {
-    "api/chat.js": { "maxDuration": 30 },
-    "api/chat-receipt.js": { "maxDuration": 10 },
-    "api/flop-data.js": { "maxDuration": 15 }
+    "api/chat.js": {
+      "maxDuration": 30
+    },
+    "api/chat-receipt.js": {
+      "maxDuration": 10
+    },
+    "api/flop-data.js": {
+      "maxDuration": 15
+    },
+    "api/testnet-status.js": {
+      "maxDuration": 15
+    },
+    "api/testnet-claim.js": {
+      "maxDuration": 30
+    }
   }
 }
