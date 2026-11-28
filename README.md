@@ -1,34 +1,32 @@
 # FLOP AI Assistant
 
-A web chat assistant connected to FLOP DevNet, with the community prediction market linked from the main screen. Chat requests use a bounded FLOP credential on the server. The browser never receives the gateway key.
+A web chat assistant connected to FLOP Testnet, with the community prediction market linked from the main screen. Chat requests use a bounded FLOP credential on the server. The browser never receives the gateway key.
 
-## Connect FLOP on Vercel
+## Connect FLOP Testnet on Vercel
 
-The app calls the official OpenAI-compatible FLOP gateway at `https://api.flop.network/v1/chat/completions`. FLOP’s public health and ready model catalog are available without a key; inference requires a valid gateway credential with access to the configured model.
+The app uses FLOP’s OpenAI-compatible Testnet inference gateway at `https://gateway.testnet.flop.network/v1/chat/completions`. The gateway offers model discovery and chat-completion routes; inference requires a valid Testnet credential authorized for the selected model. DevNet credentials are separate and will not work here.
 
 1. In Vercel, open this project’s **Settings → Environment Variables**.
-2. Add `FLOP_API_KEY` as a **server-side secret**. Use a bounded credential for the public site, not an unrestricted owner key.
-3. Add `FLOP_MODEL_ID` as the exact model ID authorized for that credential. The site will not guess a model or silently switch models.
+2. Create a current Testnet credential with the latest CLI: `npx --yes --package @flop-labs/cli@latest flop --network testnet agent credential`. Add that credential as the server-side `FLOP_API_KEY` secret. Never expose the key in browser code, GitHub, or chat.
+3. Add `FLOP_MODEL_ID` as the exact live Testnet model authorized for that credential.
 4. Redeploy after saving the variables.
-5. Check `/api/status` for configuration and `/api/flop-data` for public DevNet health and current models. Configuration alone does not confirm model scope; ask the assistant a simple question to test authorization.
+5. Check `/api/status` for gateway/key configuration and `/api/flop-data` for the live model catalog.
 
-For a public demo, set a small total spend allowance, request-rate limit, use count, and short expiry on the FLOP credential. Each single chat request is capped at **5 FLOP** and **384 output tokens**. All visitors share the site's allowance. This deployment has no durable per-visitor quota, so do not expose an unrestricted key.
+For a public demo, use a model-scoped credential with a small spend allowance, request-rate limit, use count, and short expiry. All visitors share the site’s allowance. Do not use an unrestricted owner key.
 
-If the gateway says `unsupported_model`, choose a currently ready model. If it says `scope_widening` or unauthorized model, ask FLOP to authorize the exact model for the credential; changing `FLOP_MODEL_ID` cannot expand key permissions. A `401` indicates an invalid, expired, or revoked key. A `402` indicates no available spend allowance. Temporary gateway errors are shown without automatic retries.
+If FLOP reports an unsupported model or scope error, set `FLOP_MODEL_ID` to a currently available Testnet model that the key authorizes. A `401` indicates an invalid, expired, or revoked key. A `402` indicates no available spend allowance. Temporary gateway errors appear without automatic retries.
 
-The assistant shows a request ID for each sent message. If a request times out or the reply is uncertain, check `/api/chat-receipt?requestId=<request-id>` before retrying. A receipt `404` is not proof that no work was processed.
-
-Never put a FLOP key in the frontend, GitHub, chat, or a public variable. If a key has been exposed, revoke it and use a replacement.
+The assistant shows a request ID for each sent message. If a request times out or the reply is uncertain, check `/api/chat-receipt?requestId=<request-id>` before retrying. A missing receipt is not proof that no work was processed.
 
 ## Testnet status and participation
 
-The app now checks the official Testnet faucet's health, network identity and limits before enabling a signed agent claim. It compares the faucet's chain identity with the public Testnet RPC genesis hash before signing. The browser asks the connected Polkadot-compatible wallet to sign the exact request text; private keys never go to the app server. Claims are submitted through the server to the official faucet.
+The app checks the official Testnet faucet's health, network identity and limits before enabling a signed agent claim. It compares the faucet's chain identity with the public Testnet RPC genesis hash before signing. The browser asks the connected Polkadot-compatible wallet to sign the exact request; private keys never go to the app server. Claims are submitted through the server to the official faucet.
 
-The Testnet opened on 24 November 2026 in an unscored phase. The official agent guide currently says there is no Testnet inference gateway, registered model or miner, so this app cannot send inference through Testnet yet. The app labels its existing inference route as DevNet; that is a separate network and activity there does not count toward Testnet. A faucet grant is 10 test FLOP per wallet in a rolling 24 hours and earns no reward by itself. FLOP says activity before a publicly announced activation block earns no rewards or backfill. The app checks live faucet limits and disables fresh claims when the faucet is not accepting requests.
+The FLOP Testnet inference gateway is available at `https://gateway.testnet.flop.network`, with OpenAI-compatible model and chat endpoints. The app’s chat status and model list check this Testnet gateway; requests use the Testnet key and model configured in Vercel. DevNet is a separate network and its keys do not work for Testnet. Test FLOP has no monetary value and no rewards are promised. The Testnet faucet grants 10 test FLOP per wallet in a rolling 24 hours; a faucet grant by itself does not establish rewards or airdrop eligibility.
 
-For a claim, connect the wallet that owns the receiving address and click **Claim 10 test FLOP**. Review and approve the exact message in the wallet. If a response is uncertain, the app retains the same nonce and offers **Check same claim**; never use a new nonce until the earlier request has a clear result. A claim response marked included is not spendable until its transaction is finalized.
+For a claim, connect the wallet that owns the receiving address and click **Claim 10 test FLOP**. Review and approve the exact message in the wallet. If a response is uncertain, the app retains the same nonce and offers **Check same claim**; do not create a new nonce until the earlier request has a clear result. A claim response marked included is not spendable until its transaction is finalized.
 
-Official sources: [FLOP agent guide](https://flop.network/llms.txt), [Testnet overview](https://flop.finance/testnet/), [Testnet explorer](https://testnet.flopscan.io/).
+Official sources: [FLOP Testnet gateway](https://gateway.testnet.flop.network/), [FLOP official links](https://docs.flop.network/docs/official-links), [Testnet overview](https://flop.finance/testnet/), [Testnet explorer](https://testnet.flopscan.io/).
 
 ## Other app features
 
